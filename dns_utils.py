@@ -11,7 +11,8 @@ def decode_question(data) -> Dict:
     i = 0
     while i < len(data):
         length = data[i]
-        if not length: break
+        if not length:
+            break
         name.append(
             data[i + 1:i + 1 + length].decode('utf-8', errors='ignore'))
         i += length + 1
@@ -26,12 +27,15 @@ def decode_dns_name(data, offset: int = 0) -> str:
     name = []
     visited = set()
     curr = offset
+
     while curr < len(data):
-        if curr in visited: break
+        if curr in visited:
+            break
         visited.add(curr)
 
         length = struct.unpack('!B', data[curr:curr + 1])[0]
-        if length == 0: break
+        if length == 0:
+            break
 
         if length & 0xC0 == 0xC0:
             if curr + 1 < len(data):
@@ -52,16 +56,20 @@ def decode_dns_name(data, offset: int = 0) -> str:
 def encode_name(name: str) -> bytes:
     encoded = b''
     name = name.rstrip('.')
+
     for label in name.split('.'):
         if label:
             encoded += bytes([len(label)]) + label.encode('utf-8')
-        encoded += b'\x00'
+
+    encoded += b'\x00'
+
     return encoded
 
 
 def extract_answer_data(response: bytes) -> List[bytes]:
     data = []
     i = 12
+
     while i < len(response):
         length = response[i]
         if length == 0:
@@ -71,12 +79,14 @@ def extract_answer_data(response: bytes) -> List[bytes]:
 
     while i < len(response):
         try:
-            if i + 12 > len(response): break
+            if i + 12 > len(response):
+                break
             length = struct.unpack('!H', response[i + 10:i + 12])[0]
             data.append(response[i:i + 12 + length])
             i += 12 + length
         except:
             break
+
     return data
 
 
@@ -91,4 +101,7 @@ def get_ttl_from_response(response: bytes) -> int:
 
 
 def build_error_response(query_header: bytes) -> bytes:
-    return query_header[:2] + b'\x81\x82' + b'\x00\x01\x00\x00\x00\x00\x00\x00'
+    transaction_id = query_header[:2]
+    flags = b'\x81\x82'
+    counts = b'\x00\x01\x00\x00\x00\x00\x00\x00'
+    return transaction_id + flags + counts
